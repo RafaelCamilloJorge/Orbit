@@ -1,5 +1,9 @@
 # Orbit
 
+**[⬇️ Baixar o Orbit.exe](https://github.com/RafaelCamilloJorge/Orbit/releases/latest/download/Orbit.exe)** · Windows 10/11 de 64 bits, sem instalar nada antes. Se o Windows avisar que protegeu o computador, clique em *Mais informações* > *Executar assim mesmo*.
+
+![Orbit](preview.png)
+
 Widget flutuante para Windows que fica na borda da tela e mostra quanto ainda resta dos seus limites de uso (Claude, Codex, ElevenLabs e qualquer outra IA com API), a bateria dos seus aparelhos (iPhone, Apple Watch, Android, fones), a casa inteligente (Smart Life, Home Assistant ou qualquer aparelho por HTTP), a agenda, o clima, as worktrees com o PR de cada branch, e as sessões do Claude e do Codex esperando você. Avisa pelo Windows quando algo pede você. Antes se chamava TokenGauge; na primeira vez que abre, ele copia as configurações e conexões de `%APPDATA%\TokenGauge`.
 
 - Fica grudado na borda da tela (direita ou esquerda), fora da barra de tarefas e do Alt+Tab.
