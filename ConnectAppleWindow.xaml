@@ -1,0 +1,78 @@
+<Window x:Class="TokenGauge.ConnectAppleWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Icon="/Assets/Orbit.ico"
+        Title="Conectar conta Apple" ThemeMode="Dark"
+        Width="470" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen" Topmost="True"
+        FontFamily="{StaticResource Sans}" FontSize="13">
+
+    <Border Background="#1B1B21" Padding="24,20,24,22">
+        <StackPanel>
+            <TextBlock Text="Bateria do iPhone e do Apple Watch" FontSize="18" FontWeight="SemiBold" Foreground="#F2F2F6"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#A6A6B2" Margin="0,6,0,0" LineHeight="19">
+                O widget lê a bateria pelo Buscar do iCloud, o mesmo que você vê em icloud.com/find.
+                Esse acesso não é oficial da Apple e pode parar de funcionar se ela mudar algo.
+            </TextBlock>
+
+            <!-- Step 1: Apple ID and password -->
+            <StackPanel x:Name="LoginPanel">
+                <TextBlock Text="Apple ID (e-mail)" Foreground="#D5D5DE" Margin="0,16,0,5"/>
+                <TextBox x:Name="AccountBox" AutomationProperties.Name="Apple ID"/>
+
+                <TextBlock Text="Senha" Foreground="#D5D5DE" Margin="0,12,0,5"/>
+                <PasswordBox x:Name="PasswordBox" AutomationProperties.Name="Senha da conta Apple"/>
+                <TextBlock TextWrapping="Wrap" Foreground="#85858F" FontSize="11.5" Margin="0,5,0,0"
+                           Text="A senha não é salva: serve só para entrar. O que fica guardado é a sessão, criptografada neste PC só para o seu usuário do Windows."/>
+
+                <Button x:Name="SignInButton" Content="Entrar" HorizontalAlignment="Stretch"
+                        Margin="0,18,0,0" IsDefault="True" Click="SignIn_Click"/>
+            </StackPanel>
+
+            <!-- Step 2: two-factor code -->
+            <StackPanel x:Name="CodePanel" Visibility="Collapsed">
+                <TextBlock TextWrapping="Wrap" Foreground="#D5D5DE" Margin="0,16,0,0" LineHeight="19"
+                           Text="A Apple pediu o código de verificação de 6 dígitos."/>
+                <TextBlock TextWrapping="Wrap" Foreground="#A6A6B2" Margin="0,6,0,0" LineHeight="19"
+                           Text="Se apareceu um aviso no iPhone ou no Apple Watch, permita e digite o código que aparecer. Se não apareceu nada, peça por SMS."/>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ComboBox x:Name="PhoneBox" AutomationProperties.Name="Telefone para o SMS" DisplayMemberPath="Number"/>
+                    <Button x:Name="SmsButton" Grid.Column="1" Content="Enviar SMS" Margin="8,0,0,0" Click="Sms_Click"/>
+                </Grid>
+
+                <TextBlock Text="Código" Foreground="#D5D5DE" Margin="0,12,0,5"/>
+                <TextBox x:Name="CodeBox" AutomationProperties.Name="Código de verificação" MaxLength="7"
+                         FontSize="18" Padding="8,6" InputScope="Number"/>
+
+                <Button x:Name="VerifyButton" Content="Confirmar" HorizontalAlignment="Stretch"
+                        Margin="0,16,0,0" IsDefault="True" Click="Verify_Click"/>
+            </StackPanel>
+
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" Foreground="#A6A6B2" Margin="0,12,0,0" Visibility="Collapsed"/>
+
+            <!-- Step 3: which devices -->
+            <StackPanel x:Name="DevicesPanel" Visibility="Collapsed">
+                <TextBlock Text="Quais aparelhos mostrar no widget?" Foreground="#D5D5DE" Margin="0,16,0,5"/>
+                <ItemsControl x:Name="DeviceList" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsChecked}" Margin="0,3">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Description}" FontSize="11.5" Opacity="0.65"/>
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button x:Name="UseButton" Content="Mostrar no widget" HorizontalAlignment="Stretch"
+                        Margin="0,14,0,0" IsDefault="True" Click="Use_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

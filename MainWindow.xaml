@@ -1,0 +1,896 @@
+<Window x:Class="TokenGauge.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:TokenGauge.Controls"
+        Icon="/Assets/Orbit.ico"
+        Title="Orbit"
+        WindowStyle="None" AllowsTransparency="False" Background="Transparent"
+        ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight" ShowActivated="False"
+        FontFamily="{StaticResource Sans}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Ideal">
+
+    <!-- Fonts, brushes (Fg, FgDim, FgFaint, Track, Accent, Danger) and the five text styles
+         (TextTitle, TextBody, TextMeta, TextValue, TextValueMeta) live in App.xaml. -->
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Foreground" Value="{StaticResource FgFaint}"/>
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="Transparent" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#1AFFFFFF"/>
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#0FFFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PillButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource FgDim}"/>
+            <Setter Property="FontFamily" Value="{StaticResource Sans}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Background" Value="#12FFFFFF"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="11" Padding="12,3,12,4" MinHeight="22">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#24FFFFFF"/>
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A device's single control: shows the state, toggles on click. On = the device's color, off = faint. -->
+        <Style x:Key="StatePill" TargetType="Button" BasedOn="{StaticResource PillButton}">
+            <Setter Property="Foreground" Value="{StaticResource FgFaint}"/>
+            <Setter Property="Background" Value="#0CFFFFFF"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOn}" Value="True">
+                    <Setter Property="Foreground" Value="{Binding Accent}"/>
+                    <Setter Property="Background" Value="#1CFFFFFF"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- A quiet text action: "Conectar", "Limpar", "+2 sem branch". -->
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource FgFaint}"/>
+            <Setter Property="FontFamily" Value="{StaticResource Sans}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="0,2">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- One item of a section. Expanded: 12 px between items. Collapsed: the rings sit a little closer. -->
+        <Style x:Key="ItemRow" TargetType="Grid">
+            <Setter Property="Margin" Value="0,3"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.IsExpanded, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                    <Setter Property="Margin" Value="0,0,0,12"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding DataContext.IsExpanded, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"/>
+                        <Condition Binding="{Binding DataContext.Dense, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Margin" Value="0,0,0,6"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding DataContext.IsExpanded, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"/>
+                        <Condition Binding="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}}" Value="list"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Margin" Value="0,0,0,4"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding DataContext.IsExpanded, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"/>
+                        <Condition Binding="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}}" Value="console"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Margin" Value="0,0,0,3"/>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Layouts: the open panel can be drawn five ways; closed is always the orbits.
+             orbit = trilho com ponto · list = uma linha por valor · bento = cartões em duas colunas
+             system = órbitas grandes + legenda · console = colunas em mono com barras de texto -->
+        <Style x:Key="BentoCard" TargetType="Border">
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="#10FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#14FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,8,10,8"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+        </Style>
+        <Style x:Key="ConsoleText" TargetType="TextBlock" BasedOn="{StaticResource TextValueMeta}">
+            <Setter Property="Foreground" Value="{StaticResource FgDim}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- The collapsed column: one orbit per item, the label under it. -->
+        <Style x:Key="RingColumn" TargetType="StackPanel">
+            <Setter Property="Width" Value="64"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Visibility" Value="{Binding DataContext.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+        </Style>
+        <Style x:Key="RingLabel" TargetType="TextBlock" BasedOn="{StaticResource TextMeta}">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,3,0,1"/>
+            <Setter Property="MaxWidth" Value="64"/>
+        </Style>
+        <Style x:Key="RingValue" TargetType="TextBlock" BasedOn="{StaticResource TextValue}">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- The expanded column: everything about the item, full width. -->
+        <Style x:Key="DetailsColumn" TargetType="StackPanel">
+            <Setter Property="Width" Value="320"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="Visibility" Value="{Binding DataContext.IsExpanded, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+            <Setter Property="Margin" Value="{Binding DataContext.DetailsMargin, RelativeSource={RelativeSource AncestorType=Window}}"/>
+        </Style>
+
+        <Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource TextMeta}">
+            <Setter Property="Foreground" Value="{StaticResource Danger}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="TextTrimming" Value="None"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+
+        <!-- Section label: "Limites" in plain case, no line. Expanded: 24 px above (12 from the item before + 12),
+             8 below. Collapsed: only a small gap between the groups of rings.
+             The first section on screen gets Tag="first" from code (nothing above it). -->
+        <Style x:Key="SectionHeader" TargetType="ContentControl">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Grid Background="{TemplateBinding Background}">
+                            <Border x:Name="Gap" Height="10" Width="10"
+                                    Visibility="{Binding DataContext.IsCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+                            <TextBlock x:Name="Label" Style="{StaticResource TextMeta}" Margin="4,12,4,8"
+                                       Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                       Visibility="{Binding DataContext.IsExpanded, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="first">
+                                <Setter TargetName="Gap" Property="Height" Value="0"/>
+                                <Setter TargetName="Gap" Property="Width" Value="0"/>
+                                <Setter TargetName="Label" Property="Margin" Value="4,0,4,8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="Card" CornerRadius="8" Padding="12,12,12,10">
+        <!-- Background (the tint) is set in code: translucent over the live blur ("liquid") or solid. -->
+        <Grid>
+        <!-- dome: light coming from above, a touch of shade at the bottom -->
+        <Border x:Name="Dome" CornerRadius="8" Margin="-12,-12,-12,-10" IsHitTestVisible="False">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#22FFFFFF" Offset="0"/>
+                    <GradientStop Color="#08FFFFFF" Offset="0.18"/>
+                    <GradientStop Color="#00FFFFFF" Offset="0.42"/>
+                    <GradientStop Color="#00000000" Offset="0.80"/>
+                    <GradientStop Color="#1A000000" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+        <!-- lens: the band along the edge where the glass bends the light -->
+        <Border x:Name="Lens" CornerRadius="8" Margin="-12,-12,-12,-10" BorderThickness="9" IsHitTestVisible="False">
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#2CFFFFFF" Offset="0"/>
+                    <GradientStop Color="#0CFFFFFF" Offset="0.28"/>
+                    <GradientStop Color="#00FFFFFF" Offset="0.55"/>
+                    <GradientStop Color="#10FFFFFF" Offset="0.85"/>
+                    <GradientStop Color="#1EFFFFFF" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+        </Border>
+        <!-- hover: the whole glass catches a little more light (tint 6% → 11% white), nothing follows the mouse -->
+        <Border x:Name="HoverTint" CornerRadius="8" Margin="-12,-12,-12,-10" IsHitTestVisible="False" Opacity="0" Background="#0DFFFFFF"/>
+
+        <!-- clips the content to the glass while the glass is still growing or shrinking -->
+        <Border x:Name="BodyClip" ClipToBounds="True">
+        <StackPanel x:Name="Body">
+            <!-- Temperature when collapsed -->
+            <TextBlock x:Name="CollapsedWeather" Text="{Binding Weather.ShortText}" ToolTip="{Binding Weather.Tooltip}" HorizontalAlignment="Center"
+                       VerticalAlignment="Center" Style="{StaticResource TextValue}" Foreground="{StaticResource FgDim}" Margin="0,0,0,8"
+                       Visibility="{Binding ShowCollapsedWeather, Converter={StaticResource BoolToVis}}"/>
+
+            <!-- Header (only when expanded): the orbits glyph, the name, the temperature, pin and menu.
+                 Refresh, lock and settings are in the menu (⋯). -->
+            <Grid x:Name="HeaderRow" Margin="4,0,0,20" Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <c:OrbitGlyph Width="38" Height="38" VerticalAlignment="Center" Margin="0,0,12,0"
+                              Items="{Binding Providers}" Activity="{Binding Dev.ActivityBrush}"
+                              Visibility="{Binding Layout, Converter={x:Static c:Converters.IsNoneOf}, ConverterParameter=system}"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Orbit" Style="{StaticResource TextTitle}"/>
+                    <TextBlock Text="{Binding UpdatedText}" Style="{StaticResource TextMeta}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding Weather.ShortText}" Style="{StaticResource TextValue}" VerticalAlignment="Center"
+                           Margin="0,0,8,0" ToolTip="{Binding Weather.Tooltip}" Background="Transparent"
+                           Visibility="{Binding Weather.HasWeather, Converter={StaticResource BoolToVis}}"/>
+                <Button Grid.Column="3" Style="{StaticResource IconButton}" Content="{Binding PinGlyph}" ToolTip="{c:T 'Fixar aberto / abrir ao passar o mouse'}" Click="Pin_Click"/>
+                <Button Grid.Column="4" Style="{StaticResource IconButton}" Content="&#xE712;" ToolTip="{c:T 'Menu: atualizar, travar, configurações…'}" Click="Menu_Click"/>
+            </Grid>
+
+            <!-- Sistema: every limit and battery as one big set of orbits -->
+            <c:OrbitGlyph x:Name="HeroGlyph" Width="150" Height="150" HorizontalAlignment="Center" Margin="0,0,0,16"
+                          Items="{Binding HeroOrbits}" Activity="{Binding Dev.ActivityBrush}"
+                          Visibility="{Binding ShowHero, Converter={StaticResource BoolToVis}}"/>
+
+            <!-- Limites: one item per AI service -->
+            <StackPanel x:Name="SecLimits" Tag="limits">
+            <ContentControl Style="{StaticResource SectionHeader}" Content="{c:T 'Limites'}"/>
+            <ItemsControl x:Name="LimitsList" ItemsSource="{Binding Providers}" Focusable="False"
+                          Visibility="{Binding ShowList, Converter={StaticResource BoolToVis}}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Style="{StaticResource ItemRow}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Style="{StaticResource RingColumn}" ToolTip="{Binding Tooltip}"
+                                        Grid.Column="{Binding DataContext.RingColumn, RelativeSource={RelativeSource AncestorType=Window}}">
+                                <Grid Width="50" Height="50" HorizontalAlignment="Center">
+                                    <c:Ring Value="{Binding Remaining}" Accent="{Binding DotBrush}" Arc="{Binding ArcBrush}"/>
+                                    <TextBlock Text="{Binding RemainingText}" Style="{StaticResource RingValue}"/>
+                                </Grid>
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource RingLabel}"/>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource DetailsColumn}"
+                                        Grid.Column="{Binding DataContext.DetailsColumn, RelativeSource={RelativeSource AncestorType=Window}}">
+                                <StackPanel Visibility="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static c:Converters.IsNoneOf}, ConverterParameter=list|console}">
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource TextTitle}" ToolTip="{Binding NameTooltip}"
+                                           Background="Transparent" HorizontalAlignment="Left"/>
+                                <ItemsControl ItemsSource="{Binding Windows}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,8,0,0" ToolTip="{Binding Tooltip}" Background="Transparent">
+                                                <Grid>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,48,0">
+                                                        <TextBlock Text="{Binding Label}" Style="{StaticResource TextBody}"/>
+                                                        <TextBlock Text=" · " Style="{StaticResource TextMeta}" VerticalAlignment="Bottom"
+                                                                   Visibility="{Binding HasTime, Converter={StaticResource BoolToVis}}"/>
+                                                        <TextBlock Text="{Binding TimeText}" Style="{StaticResource TextValueMeta}" VerticalAlignment="Bottom" Foreground="{Binding TimeBrush}"
+                                                                   Visibility="{Binding HasTime, Converter={StaticResource BoolToVis}}"/>
+                                                    </StackPanel>
+                                                    <TextBlock HorizontalAlignment="Right" Text="{Binding PercentText}" Style="{StaticResource TextValue}"
+                                                               Foreground="{Binding ValueBrush}"/>
+                                                </Grid>
+                                                <c:OrbitTrack Margin="0,6,0,0" Value="{Binding Fraction}" Pace="{Binding Pace}" Dot="{Binding DotBrush}" Arc="{Binding ArcBrush}"
+                                                              Track="{StaticResource Track}"
+                                                              Visibility="{Binding HasOrbit, Converter={StaticResource BoolToVis}}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                </StackPanel>
+
+                                <!-- Lista: one line per value, the number is the only reading -->
+                                <ItemsControl ItemsSource="{Binding Windows}" Focusable="False"
+                                              Visibility="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static c:Converters.IsOneOf}, ConverterParameter=list}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,4" ToolTip="{Binding Tooltip}" Background="Transparent">
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,64,0">
+                                                    <Ellipse Width="6" Height="6" Fill="{Binding DotBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                    <TextBlock Text="{Binding DataContext.Name, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                               Style="{StaticResource TextTitle}" FontSize="12"/>
+                                                    <TextBlock Text=" · " Style="{StaticResource TextMeta}" VerticalAlignment="Bottom"/>
+                                                    <TextBlock Text="{Binding Label}" Style="{StaticResource TextBody}"/>
+                                                </StackPanel>
+                                                <TextBlock HorizontalAlignment="Right" Text="{Binding PercentText}" Style="{StaticResource TextValue}"
+                                                           Foreground="{Binding ValueBrush}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Console: mono columns with a text bar -->
+                                <ItemsControl ItemsSource="{Binding Windows}" Focusable="False"
+                                              Visibility="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static c:Converters.IsOneOf}, ConverterParameter=console}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,3" ToolTip="{Binding Tooltip}" Background="Transparent">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="78"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="64"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding DataContext.Name, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                           Style="{StaticResource ConsoleText}" Foreground="{StaticResource Fg}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource ConsoleText}" Margin="6,0"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Bar}" Style="{StaticResource ConsoleText}" Foreground="{Binding DotBrush}"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding PercentText}" Style="{StaticResource ConsoleText}"
+                                                           Foreground="{Binding ValueBrush}" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="{Binding Error}" Style="{StaticResource ErrorText}"
+                                           Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Text="{Binding Source}" Style="{StaticResource TextMeta}" Margin="0,6,0,0"
+                                           Visibility="{Binding HasSource, Converter={StaticResource BoolToVis}}"/>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- Bento (cards) and Sistema (legend under the big orbits): two columns -->
+            <ItemsControl ItemsSource="{Binding Providers}" Focusable="False" Width="328" Margin="4,0,-2,6" HorizontalAlignment="Left"
+                          Visibility="{Binding ShowGrid, Converter={StaticResource BoolToVis}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ToolTip="{Binding Tooltip}" Background="Transparent">
+                            <Border Style="{StaticResource BentoCard}"
+                                    Visibility="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static c:Converters.IsOneOf}, ConverterParameter=bento}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource TextMeta}"/>
+                                    <Grid Margin="0,4,0,0">
+                                        <TextBlock Text="{Binding RemainingText}" Style="{StaticResource TextValue}" FontSize="20"
+                                                   VerticalAlignment="Center" Margin="0,0,32,0"/>
+                                        <c:Ring Width="28" Height="28" HorizontalAlignment="Right" StrokeThickness="2"
+                                                Value="{Binding Remaining}" Accent="{Binding DotBrush}" Arc="{Binding ArcBrush}"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding PrimaryText}" Style="{StaticResource TextValueMeta}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Border>
+                            <Grid Margin="0,0,10,8"
+                                  Visibility="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static c:Converters.IsOneOf}, ConverterParameter=system}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Ellipse Width="7" Height="7" Fill="{Binding DotBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource TextBody}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="2" Text="{Binding RemainingText}" Style="{StaticResource TextValue}" Margin="6,0,0,0"/>
+                            </Grid>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            </StackPanel>
+
+            <!-- Dev: agents waiting for you + git worktrees -->
+            <StackPanel x:Name="SecDev" Tag="dev" Background="Transparent" Visibility="{Binding Dev.IsConnected, Converter={StaticResource BoolToVis}}">
+                <ContentControl Style="{StaticResource SectionHeader}" Content="{c:T 'Dev'}"/>
+                <Grid Style="{StaticResource ItemRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- collapsed: the same orbit as everywhere, a dot circling it while something waits for you -->
+                    <StackPanel Style="{StaticResource RingColumn}" Grid.Column="{Binding RingColumn}" ToolTip="{Binding Dev.Tooltip}">
+                        <Grid Width="50" Height="50" HorizontalAlignment="Center">
+                            <c:Ring ShowDot="False"/>
+                            <Grid x:Name="WaitFx" IsHitTestVisible="False" SnapsToDevicePixels="False" UseLayoutRounding="False"
+                                  RenderTransformOrigin="0.5,0.5"
+                                  Visibility="{Binding Dev.IsWaiting, Converter={StaticResource BoolToVis}}">
+                                <Grid.RenderTransform><RotateTransform x:Name="WaitSpin"/></Grid.RenderTransform>
+                                <Ellipse Width="6" Height="6" Fill="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,0.5,0,0"/>
+                                <Grid.Triggers>
+                                    <EventTrigger RoutedEvent="Loaded">
+                                        <!-- paused from code while nothing waits, so it costs nothing -->
+                                        <BeginStoryboard x:Name="WaitPulse">
+                                            <Storyboard Timeline.DesiredFrameRate="60">
+                                                <DoubleAnimation Storyboard.TargetName="WaitSpin" Storyboard.TargetProperty="Angle"
+                                                                 From="0" To="360" Duration="0:0:2.4" RepeatBehavior="Forever"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Grid.Triggers>
+                            </Grid>
+                            <TextBlock Text="&#xE943;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                       Foreground="{Binding Dev.TileAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border MinWidth="16" Height="16" CornerRadius="8" Background="{StaticResource Accent}" Padding="4,0"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-5,0"
+                                    Visibility="{Binding Dev.IsWaiting, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding Dev.BadgeText}" Style="{StaticResource TextValue}" FontSize="11" Foreground="#1C1410"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+                        <TextBlock Text="{Binding Dev.TileLabel}" Style="{StaticResource RingLabel}"/>
+                    </StackPanel>
+
+                    <StackPanel Style="{StaticResource DetailsColumn}" Grid.Column="{Binding DetailsColumn}">
+                        <!-- "Limpar" sits on the section label's line and only shows while the section is hovered -->
+                        <Button Style="{StaticResource LinkButton}" Content="{c:T 'Limpar avisos'}" HorizontalAlignment="Right" Margin="0,-24,0,8"
+                                ToolTip="{c:T 'Tirar todos os avisos (voltam só quando a conversa tiver uma resposta nova)'}" Click="AgentsClearAll_Click">
+                            <Button.Visibility>
+                                <MultiBinding Converter="{x:Static c:Converters.AllTrueToVisible}">
+                                    <Binding Path="Dev.IsWaiting"/>
+                                    <Binding ElementName="SecDev" Path="IsMouseOver"/>
+                                </MultiBinding>
+                            </Button.Visibility>
+                        </Button>
+
+                        <!-- agents -->
+                        <StackPanel Visibility="{Binding Dev.HasAgents, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl ItemsSource="{Binding Dev.Agents}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid x:Name="Row" Margin="0,0,0,10" Background="Transparent" ToolTip="{Binding Tooltip}" Cursor="Hand"
+                                              Tag="{Binding}" MouseLeftButtonUp="Agent_Click" MouseRightButtonUp="Agent_Menu">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse Width="6" Height="6" Fill="{Binding StateAccent}" VerticalAlignment="Top" Margin="0,6,8,0"/>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource TextTitle}"/>
+                                                <TextBlock Text="{Binding MetaText}" Style="{StaticResource TextMeta}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <!-- the time, swapped for the trash while the row is hovered -->
+                                            <Grid Grid.Column="2" VerticalAlignment="Top" Margin="8,1,0,0">
+                                                <TextBlock x:Name="Ago" Text="{Binding AgoText}" Style="{StaticResource TextValueMeta}" HorizontalAlignment="Right"/>
+                                                <Button x:Name="Trash" Style="{StaticResource IconButton}" Content="&#xE74D;" Width="22" Height="22"
+                                                        Margin="0,-4,-4,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                        Tag="{Binding}" Click="AgentDismiss_Click" Visibility="Collapsed"
+                                                        ToolTip="{c:T 'Tirar o aviso (volta só se a conversa tiver uma resposta nova)'}"/>
+                                            </Grid>
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsMouseOver, ElementName=Row}" Value="True"/>
+                                                    <Condition Binding="{Binding NeedsYou}" Value="True"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter TargetName="Trash" Property="Visibility" Value="Visible"/>
+                                                <Setter TargetName="Ago" Property="Visibility" Value="Hidden"/>
+                                            </MultiDataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding Dev.MoreAgentsText}" Style="{StaticResource TextMeta}" Margin="14,0,0,10"
+                                       Visibility="{Binding Dev.HasMoreAgents, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+
+                        <!-- worktrees: one line each -->
+                        <StackPanel Visibility="{Binding Dev.HasWorktrees, Converter={StaticResource BoolToVis}}" Margin="0,4,0,0">
+                            <TextBlock Text="{Binding Dev.RepoTitle}" Style="{StaticResource TextBody}" Margin="0,0,0,6"/>
+                            <ItemsControl ItemsSource="{Binding Dev.Worktrees}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,6" Background="Transparent" Cursor="Hand" ToolTip="{Binding Tooltip}" Tag="{Binding Path}"
+                                              MouseLeftButtonUp="Worktree_Click">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" MaxWidth="96"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource TextTitle}" FontSize="12" VerticalAlignment="Center"/>
+                                            <!-- the branch's pull request: a state dot (circling while CI runs) and the number; click opens it -->
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                        Background="Transparent" Cursor="Hand" ToolTip="{Binding PrTooltip}" Tag="{Binding PrUrl}"
+                                                        MouseLeftButtonUp="Pr_Click"
+                                                        Visibility="{Binding HasPr, Converter={StaticResource BoolToVis}}">
+                                                <Grid Width="9" Height="9" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                    <Grid.RenderTransform><RotateTransform x:Name="PrSpin" Angle="0"/></Grid.RenderTransform>
+                                                    <Ellipse x:Name="PrTrack" Stroke="{StaticResource Track}" StrokeThickness="1" Visibility="Collapsed"/>
+                                                    <Ellipse x:Name="PrDot" Width="5" Height="5" Fill="{Binding PrBrush}"
+                                                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Grid>
+                                                <TextBlock Text="{Binding PrText}" Style="{StaticResource TextValueMeta}" Margin="4,0,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock x:Name="Meta" Grid.Column="1" Text="{Binding MetaText}" Style="{StaticResource TextMeta}"
+                                                       Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding ChangesText}" Style="{StaticResource TextValue}" FontSize="11"
+                                                       Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding Ticket}" Style="{StaticResource TextValueMeta}"
+                                                       Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding HasProblem}" Value="True">
+                                                <Setter TargetName="Meta" Property="Foreground" Value="{StaticResource Danger}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding PrRunning}" Value="True">
+                                                <Setter TargetName="PrTrack" Property="Visibility" Value="Visible"/>
+                                                <Setter TargetName="PrDot" Property="Width" Value="3.5"/>
+                                                <Setter TargetName="PrDot" Property="Height" Value="3.5"/>
+                                                <Setter TargetName="PrDot" Property="VerticalAlignment" Value="Top"/>
+                                                <Setter TargetName="PrDot" Property="Margin" Value="0,-1,0,0"/>
+                                                <DataTrigger.EnterActions>
+                                                    <BeginStoryboard x:Name="PrSpinning">
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="PrSpin" Storyboard.TargetProperty="Angle"
+                                                                             From="0" To="360" Duration="0:0:1.6" RepeatBehavior="Forever"/>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </DataTrigger.EnterActions>
+                                                <DataTrigger.ExitActions>
+                                                    <StopStoryboard BeginStoryboardName="PrSpinning"/>
+                                                </DataTrigger.ExitActions>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Style="{StaticResource LinkButton}" Content="{Binding Dev.QuietText}" Click="Quiet_Click"
+                                    ToolTip="{c:T 'Worktrees sem branch e sem alterações'}"
+                                    Visibility="{Binding Dev.HasQuiet, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Dev.GitError}" Style="{StaticResource ErrorText}"
+                                   Visibility="{Binding Dev.HasGitError, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <!-- Apple devices (battery via iCloud Find My) -->
+            <StackPanel x:Name="SecBatteries" Tag="batteries" Visibility="{Binding Batteries.IsConnected, Converter={StaticResource BoolToVis}}">
+                <ContentControl Style="{StaticResource SectionHeader}" Content="{c:T 'Baterias'}" ToolTip="{Binding Batteries.UpdatedText}"/>
+                <ItemsControl x:Name="BatteriesList" ItemsSource="{Binding Batteries.Devices}" Focusable="False"
+                              Visibility="{Binding ShowList, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Style="{StaticResource ItemRow}" ToolTip="{Binding Tooltip}" Background="Transparent">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Style="{StaticResource RingColumn}"
+                                            Grid.Column="{Binding DataContext.RingColumn, RelativeSource={RelativeSource AncestorType=Window}}">
+                                    <Grid Width="50" Height="50" HorizontalAlignment="Center">
+                                        <c:Ring Value="{Binding Level}" Accent="{Binding Accent}" Arc="{Binding ArcBrush}"/>
+                                        <TextBlock Text="{Binding PercentText}" Style="{StaticResource RingValue}"/>
+                                        <!-- charging: a small bolt on the orbit -->
+                                        <TextBlock Text="&#xE945;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="8"
+                                                   Foreground="{StaticResource FgDim}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                                                   Visibility="{Binding IsCharging, Converter={StaticResource BoolToVis}}"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding ShortName}" Style="{StaticResource RingLabel}"/>
+                                </StackPanel>
+
+                                <StackPanel Style="{StaticResource DetailsColumn}"
+                                            Grid.Column="{Binding DataContext.DetailsColumn, RelativeSource={RelativeSource AncestorType=Window}}">
+                                    <!-- Lista -->
+                                    <Grid Visibility="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static c:Converters.IsOneOf}, ConverterParameter=list}">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,64,0">
+                                            <Ellipse Width="6" Height="6" Fill="{Binding Accent}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource TextTitle}" FontSize="12" MaxWidth="200"/>
+                                        </StackPanel>
+                                        <TextBlock HorizontalAlignment="Right" Text="{Binding PercentText}" Style="{StaticResource TextValue}"
+                                                   Foreground="{Binding ValueBrush}"/>
+                                    </Grid>
+                                    <!-- Console -->
+                                    <Grid Visibility="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static c:Converters.IsOneOf}, ConverterParameter=console}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="64"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource ConsoleText}" Foreground="{StaticResource Fg}" Margin="0,0,6,0"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Bar}" Style="{StaticResource ConsoleText}" Foreground="{Binding Accent}"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding PercentText}" Style="{StaticResource ConsoleText}"
+                                                   Foreground="{Binding ValueBrush}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <!-- Órbita -->
+                                    <StackPanel Visibility="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static c:Converters.IsNoneOf}, ConverterParameter=list|console}">
+                                    <Grid>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,48,0">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource TextTitle}" MaxWidth="190"/>
+                                            <TextBlock Text="{Binding MetaText}" Style="{StaticResource TextMeta}" Margin="8,0,0,0" VerticalAlignment="Bottom"
+                                                       Visibility="{Binding HasMeta, Converter={StaticResource BoolToVis}}"/>
+                                        </StackPanel>
+                                        <TextBlock HorizontalAlignment="Right" Text="{Binding PercentText}" Style="{StaticResource TextValue}"
+                                                   Foreground="{Binding ValueBrush}" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                    <c:OrbitTrack Margin="0,6,0,0" Value="{Binding Level}" Dot="{Binding Accent}" Arc="{Binding ArcBrush}"
+                                                  Track="{StaticResource Track}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            <!-- Bento (cards) and Sistema (legend under the big orbits): two columns -->
+            <ItemsControl ItemsSource="{Binding Batteries.Devices}" Focusable="False" Width="328" Margin="4,0,-2,6" HorizontalAlignment="Left"
+                          Visibility="{Binding ShowGrid, Converter={StaticResource BoolToVis}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ToolTip="{Binding Tooltip}" Background="Transparent">
+                            <Border Style="{StaticResource BentoCard}"
+                                    Visibility="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static c:Converters.IsOneOf}, ConverterParameter=bento}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding ShortName}" Style="{StaticResource TextMeta}" TextTrimming="CharacterEllipsis"/>
+                                    <Grid Margin="0,4,0,0">
+                                        <TextBlock Text="{Binding PercentText}" Style="{StaticResource TextValue}" FontSize="20"
+                                                   VerticalAlignment="Center" Margin="0,0,32,0"/>
+                                        <c:Ring Width="28" Height="28" HorizontalAlignment="Right" StrokeThickness="2"
+                                                Value="{Binding Level}" Accent="{Binding Accent}" Arc="{Binding ArcBrush}"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding MetaText}" Style="{StaticResource TextValueMeta}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Border>
+                            <Grid Margin="0,0,10,8"
+                                  Visibility="{Binding DataContext.Layout, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static c:Converters.IsOneOf}, ConverterParameter=system}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Ellipse Width="7" Height="7" Fill="{Binding Accent}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Grid.Column="1" Text="{Binding ShortName}" Style="{StaticResource TextBody}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="2" Text="{Binding PercentText}" Style="{StaticResource TextValue}" Margin="6,0,0,0"/>
+                            </Grid>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+                <StackPanel Margin="4,0" Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding Batteries.Error}" Style="{StaticResource ErrorText}" Margin="0,0,0,12"
+                               Visibility="{Binding Batteries.HasError, Converter={StaticResource BoolToVis}}"/>
+                    <Button Style="{StaticResource LinkButton}" Content="{c:T 'Reconectar conta Apple'}" Margin="0,0,0,12" Click="AppleConnect_Click"
+                            Visibility="{Binding Batteries.NeedsLogin, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Agenda -->
+            <StackPanel x:Name="SecAgenda" Tag="agenda" Visibility="{Binding Agenda.IsConnected, Converter={StaticResource BoolToVis}}">
+                <ContentControl Style="{StaticResource SectionHeader}" Content="{c:T 'Agenda'}"/>
+                <Grid Style="{StaticResource ItemRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Style="{StaticResource RingColumn}" Grid.Column="{Binding RingColumn}" ToolTip="{Binding Agenda.Tooltip}">
+                        <Grid Width="50" Height="50" HorizontalAlignment="Center">
+                            <c:Ring Value="{Binding Agenda.RingValue}" Accent="{Binding Agenda.TileAccent}"/>
+                            <TextBlock Text="{Binding Agenda.TileText}" Style="{StaticResource RingValue}"/>
+                            <TextBlock Text="!" Style="{StaticResource TextValue}" Foreground="{StaticResource Accent}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,1,0"
+                                       Visibility="{Binding Agenda.NextHasConflict, Converter={StaticResource BoolToVis}}"/>
+                        </Grid>
+                        <TextBlock Text="{Binding Agenda.TileLabel}" Style="{StaticResource RingLabel}"/>
+                    </StackPanel>
+
+                    <StackPanel Style="{StaticResource DetailsColumn}" Grid.Column="{Binding DetailsColumn}">
+                        <ItemsControl ItemsSource="{Binding Agenda.Items}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,10" ToolTip="{Binding Tooltip}" Background="Transparent">
+                                        <Grid>
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource TextTitle}" Margin="0,0,96,0"/>
+                                            <TextBlock Text="{Binding TimeText}" Style="{StaticResource TextValue}" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                        <TextBlock x:Name="Sub" Text="{Binding SubText}" Style="{StaticResource TextMeta}" Margin="0,2,0,0"/>
+                                        <TextBlock Text="{Binding ConflictText}" Style="{StaticResource TextMeta}" Foreground="{StaticResource Accent}"
+                                                   TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0"
+                                                   Visibility="{Binding HasConflict, Converter={StaticResource BoolToVis}}"/>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsNow}" Value="True">
+                                            <Setter TargetName="Sub" Property="Foreground" Value="{StaticResource Fg}"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Agenda.EmptyText}" Style="{StaticResource TextBody}"
+                                   Visibility="{Binding Agenda.IsEmpty, Converter={StaticResource BoolToVis}}"/>
+                        <TextBlock Text="{Binding Agenda.Error}" Style="{StaticResource ErrorText}"
+                                   Visibility="{Binding Agenda.HasError, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <!-- Casa: every device picked in every smart home connection -->
+            <StackPanel x:Name="SecHome" Tag="home" Visibility="{Binding Home.IsConnected, Converter={StaticResource BoolToVis}}">
+                <ContentControl Style="{StaticResource SectionHeader}" Content="{c:T 'Casa'}"/>
+                <ItemsControl x:Name="HomeList" ItemsSource="{Binding Home.Devices}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Style="{StaticResource ItemRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- collapsed: the device's glyph inside the same orbit; its color when on, faint when off -->
+                                <StackPanel Style="{StaticResource RingColumn}"
+                                            Grid.Column="{Binding DataContext.RingColumn, RelativeSource={RelativeSource AncestorType=Window}}">
+                                    <Button Width="50" Height="50" HorizontalAlignment="Center" Cursor="Hand" Focusable="False"
+                                            IsEnabled="{Binding IsReady}" ToolTip="{Binding ToggleTooltip}"
+                                            AutomationProperties.Name="{Binding ToggleTooltip}" Click="HomeToggle_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Grid Background="Transparent">
+                                                    <Ellipse x:Name="Hover" Fill="#14FFFFFF" Margin="3.5" Opacity="0"/>
+                                                    <c:Ring x:Name="Orbit" ShowDot="False"/>
+                                                    <TextBlock x:Name="Glyph" Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15"
+                                                               Foreground="{StaticResource FgFaint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <!-- a sensor shows its reading instead -->
+                                                    <TextBlock x:Name="Reading" Text="{Binding ValueText}" Style="{StaticResource RingValue}" Visibility="Collapsed"/>
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                                        <Setter TargetName="Glyph" Property="Foreground" Value="{Binding Accent}"/>
+                                                        <Setter TargetName="Orbit" Property="Track" Value="{Binding Accent}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsSensor}" Value="True">
+                                                        <Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/>
+                                                        <Setter TargetName="Reading" Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Hover" Property="Opacity" Value="1"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsEnabled" Value="False">
+                                                        <Setter Property="Opacity" Value="0.5"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource RingLabel}"/>
+                                </StackPanel>
+
+                                <StackPanel Style="{StaticResource DetailsColumn}"
+                                            Grid.Column="{Binding DataContext.DetailsColumn, RelativeSource={RelativeSource AncestorType=Window}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource TextTitle}" TextTrimming="CharacterEllipsis"/>
+                                            <!-- infrared / unknown: the state may be wrong, so say what was last sent -->
+                                            <TextBlock Text="{Binding StateText}" Style="{StaticResource TextMeta}" Margin="0,2,0,0"
+                                                       Visibility="{Binding IsUnreliable, Converter={StaticResource BoolToVis}}"/>
+                                            <TextBlock Text="{Binding MetaText}" Style="{StaticResource TextValueMeta}" Margin="0,2,0,0"
+                                                       Visibility="{Binding HasMeta, Converter={StaticResource BoolToVis}}"/>
+                                        </StackPanel>
+
+                                        <!-- temperature or brightness: − value + ; a sensor: just the value -->
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                    Visibility="{Binding HasValue, Converter={StaticResource BoolToVis}}">
+                                            <Button Style="{StaticResource IconButton}" Content="&#xE738;" FontSize="10" Width="22" Height="22"
+                                                    ToolTip="{c:T 'Diminuir'}" IsEnabled="{Binding IsReady}" Click="HomeDown_Click"
+                                                    Visibility="{Binding CanSwitch, Converter={StaticResource BoolToVis}}"/>
+                                            <TextBlock Text="{Binding ValueText}" Style="{StaticResource TextValue}" Foreground="{Binding Accent}"
+                                                       VerticalAlignment="Center" MinWidth="32" TextAlignment="Center"/>
+                                            <Button Style="{StaticResource IconButton}" Content="&#xE710;" FontSize="10" Width="22" Height="22"
+                                                    ToolTip="{c:T 'Aumentar'}" IsEnabled="{Binding IsReady}" Click="HomeUp_Click"
+                                                    Visibility="{Binding CanSwitch, Converter={StaticResource BoolToVis}}"/>
+                                        </StackPanel>
+
+                                        <Button Grid.Column="2" Style="{StaticResource StatePill}" Content="{Binding PillText}" VerticalAlignment="Center"
+                                                IsEnabled="{Binding IsReady}" ToolTip="{Binding ToggleTooltip}" Click="HomeToggle_Click"
+                                                Visibility="{Binding IsReliable, Converter={StaticResource BoolToVis}}"/>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                                                    Visibility="{Binding IsUnreliable, Converter={StaticResource BoolToVis}}">
+                                            <Button Style="{StaticResource PillButton}" Content="{c:T 'Ligar'}" IsEnabled="{Binding IsReady}" Click="HomeOn_Click"/>
+                                            <Button Style="{StaticResource PillButton}" Content="{c:T 'Desligar'}" Margin="6,0,0,0" IsEnabled="{Binding IsReady}" Click="HomeOff_Click"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Error}" Style="{StaticResource ErrorText}"
+                                               Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Not connected yet: one quiet line each instead of a big button -->
+            <StackPanel Margin="4,4,4,2" Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+                <Button Style="{StaticResource LinkButton}" Content="{c:T 'Conectar iPhone e Apple Watch'}" Click="AppleConnect_Click"
+                        Visibility="{Binding Batteries.IsDisconnected, Converter={StaticResource BoolToVis}}"/>
+                <Button Style="{StaticResource LinkButton}" Content="{c:T 'Conectar casa inteligente'}" Click="HomeConnect_Click"
+                        Visibility="{Binding Home.IsDisconnected, Converter={StaticResource BoolToVis}}"/>
+            </StackPanel>
+        </StackPanel>
+        </Border>
+
+        <!-- "esconder na borda": the small tab left at the screen edge (a slightly brighter glass with a grip).
+             Margins put it at the window's own origin; the window is only TabW wide while hidden. -->
+        <Border x:Name="Handle" Margin="-12,-12,-12,-10" IsHitTestVisible="False" Opacity="0" Background="#1CFFFFFF">
+            <Border x:Name="Grip" Width="4" Height="20" CornerRadius="2" Background="#C8FFFFFF"
+                    HorizontalAlignment="Left" Margin="6,0,0,0" VerticalAlignment="Center"/>
+        </Border>
+
+        <!-- moving light sweep (brush set in code) -->
+        <Border x:Name="Sheen" CornerRadius="8" Margin="-12,-12,-12,-10" IsHitTestVisible="False" Opacity="0"/>
+        <!-- rim, as in the Liquid Glass recipe: a 1 px hairline (white ~10%), a bright 1 px line along the top
+             edge (white ~50%, the light catching the lip of the glass) and a faint one at the bottom (~6%) -->
+        <Border CornerRadius="8" Margin="-12,-12,-12,-10" IsHitTestVisible="False" BorderThickness="1" BorderBrush="#1AFFFFFF"/>
+        <Border CornerRadius="8" Margin="-12,-12,-12,-10" IsHitTestVisible="False" BorderThickness="0,1,0,0">
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#40FFFFFF" Offset="0"/>
+                    <GradientStop Color="#80FFFFFF" Offset="0.5"/>
+                    <GradientStop Color="#40FFFFFF" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+        </Border>
+        <Border CornerRadius="8" Margin="-12,-12,-12,-10" IsHitTestVisible="False" BorderThickness="0,0,0,1" BorderBrush="#10FFFFFF"/>
+        <!-- hover: the hairline brightens a little (same width, so nothing shifts) -->
+        <Border x:Name="Rim" CornerRadius="8" Margin="-12,-12,-12,-10" IsHitTestVisible="False" BorderThickness="1" BorderBrush="#26FFFFFF" Opacity="0"/>
+        </Grid>
+    </Border>
+</Window>

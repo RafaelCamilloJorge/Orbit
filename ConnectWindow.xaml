@@ -1,0 +1,57 @@
+<Window x:Class="TokenGauge.ConnectWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Icon="/Assets/Orbit.ico"
+        Title="Conectar" ThemeMode="Dark"
+        Width="480" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen" Topmost="True"
+        FontFamily="{StaticResource Sans}" FontSize="13">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Window.Resources>
+
+    <Border Background="#1B1B21" Padding="24,20,24,22">
+        <StackPanel>
+            <TextBlock x:Name="TitleText" Text="Conectar" FontSize="18" FontWeight="SemiBold" Foreground="#F2F2F6"/>
+            <TextBlock x:Name="HelpText" TextWrapping="Wrap" Foreground="#A6A6B2" Margin="0,6,0,0" LineHeight="19" Visibility="Collapsed"/>
+
+            <!-- filled from the connector's fields -->
+            <StackPanel x:Name="FieldsPanel"/>
+
+            <Button x:Name="TestButton" Content="Testar" HorizontalAlignment="Stretch"
+                    Margin="0,18,0,0" IsDefault="True" Click="Test_Click"/>
+
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" Foreground="#A6A6B2" Margin="0,12,0,0" Visibility="Collapsed"/>
+            <Button x:Name="CopyButton" Content="Copiar endereço" HorizontalAlignment="Left" Margin="0,8,0,0"
+                    Visibility="Collapsed" Click="Copy_Click"/>
+
+            <StackPanel x:Name="DevicePanel" Visibility="Collapsed">
+                <TextBlock x:Name="DevicePrompt" Text="Qual aparelho?" Foreground="#D5D5DE" Margin="0,12,0,5"/>
+                <ListBox x:Name="DeviceList" MaxHeight="260" AutomationProperties.Name="Aparelhos"
+                         SelectionChanged="DeviceList_SelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="22"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <!-- a check on the chosen ones, since several can be picked -->
+                                <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center"
+                                           Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource BoolToVis}}"/>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Description}" FontSize="11.5" Opacity="0.65"/>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+
+            <Button x:Name="SaveButton" Content="Salvar" HorizontalAlignment="Stretch"
+                    Margin="0,12,0,0" IsEnabled="False" Visibility="Collapsed" Click="Save_Click"/>
+        </StackPanel>
+    </Border>
+</Window>

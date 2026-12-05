@@ -1,0 +1,14 @@
+# Build
+bin/
+obj/
+publish/
+*.user
+.vs/
+
+# Local config / secrets (never commit)
+config.json
+*.env
+dist/
+
+# Internal planning notes (kept local)
+PLANO-*.md

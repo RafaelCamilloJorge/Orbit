@@ -1,0 +1,51 @@
+<Application x:Class="TokenGauge.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <!-- Geist (OFL), embedded as static .ttf files in Fonts/. Segoe UI stays as the fallback. -->
+        <FontFamily x:Key="Sans">pack://application:,,,/Fonts/#Geist, Segoe UI Variable Text, Segoe UI</FontFamily>
+        <FontFamily x:Key="Mono">pack://application:,,,/Fonts/#Geist Mono, Cascadia Mono, Consolas</FontFamily>
+
+        <!-- Shades of white plus one accent: color only means "look at this". Same values as ViewModels/Palette.cs. -->
+        <SolidColorBrush x:Key="Fg" Color="#F2F2F6"/>
+        <SolidColorBrush x:Key="FgDim" Color="#CCFFFFFF"/>
+        <SolidColorBrush x:Key="FgFaint" Color="#99FFFFFF"/>
+        <SolidColorBrush x:Key="Track" Color="#2AFFFFFF"/>
+        <SolidColorBrush x:Key="Accent" Color="#F2C14E"/>
+        <SolidColorBrush x:Key="Air" Color="#6FD0F2"/>
+        <SolidColorBrush x:Key="Danger" Color="#FF6B6B"/>
+
+        <!-- The five text styles of the widget. Nothing bold, nothing under 11 px. -->
+        <Style x:Key="TextTitle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource Sans}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="TextBody" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource Sans}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource FgDim}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="TextMeta" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource Sans}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource FgFaint}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="TextValue" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+        </Style>
+        <Style x:Key="TextValueMeta" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource FgFaint}"/>
+        </Style>
+    </Application.Resources>
+</Application>

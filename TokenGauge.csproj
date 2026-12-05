@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>Orbit</AssemblyName>
+    <RootNamespace>TokenGauge</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Assets\Orbit.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Tests\**" />
+    <None Remove="Tests\**" />
+    <Page Remove="Tests\**" />
+    <InternalsVisibleTo Include="Orbit.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Orbit.ico" />
+    <Resource Include="Assets\Orbit-256.png" />
+    <Resource Include="Fonts\*.ttf" />
+    <EmbeddedResource Include="Providers\catalog.json" />
+    <EmbeddedResource Include="Strings.en.json" LogicalName="TokenGauge.Strings.en.json" WithCulture="false" />
+    <None Remove="Strings.en.json" />
+    <None Remove="Providers\catalog.json" />
+    <None Remove="Fonts\OFL.txt" />
+    <None Remove="Assets\make-icon.ps1;Assets\Orbit-256.png" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,106 @@
+// Ready-made recipes for "Adicionar IA". Same format as a custom connection's "recipe".
+// Each endpoint was checked against the service's docs on 2026-12-02; "warning" marks what could not be.
+[
+  {
+    "id": "openrouter-key",
+    "name": "OpenRouter",
+    "accent": "#8FA8FF",
+    "description": "Limite e gasto do mês da sua chave. Funciona com uma chave comum.",
+    "keyLabel": "Chave da API (sk-or-…)",
+    "keyHint": "Crie em openrouter.ai > Keys. A órbita aparece quando a chave tem um limite de crédito definido.",
+    "helpUrl": "https://openrouter.ai/settings/keys",
+    "recipe": {
+      "url": "https://openrouter.ai/api/v1/key",
+      "headers": "Authorization: Bearer ${secret:apiKey}",
+      "windows": [
+        { "label": "Limite da chave", "kind": "Balance", "amountPath": "data.limit_remaining", "limitPath": "data.limit", "unit": "créditos", "optional": true },
+        { "label": "Gasto no mês", "kind": "Spend", "amountPath": "data.usage_monthly", "unit": "créditos", "optional": true }
+      ]
+    }
+  },
+  {
+    "id": "openrouter-credits",
+    "name": "OpenRouter (créditos da conta)",
+    "accent": "#8FA8FF",
+    "description": "Créditos comprados menos os usados. Precisa de uma chave de gerenciamento.",
+    "keyLabel": "Chave de gerenciamento",
+    "keyHint": "Em openrouter.ai > Settings > Provisioning Keys. Uma chave comum recebe erro 403.",
+    "helpUrl": "https://openrouter.ai/settings/provisioning-keys",
+    "recipe": {
+      "url": "https://openrouter.ai/api/v1/credits",
+      "headers": "Authorization: Bearer ${secret:apiKey}",
+      "windows": [
+        { "label": "Créditos", "kind": "Percent", "usedPath": "data.total_usage", "limitPath": "data.total_credits", "unit": "créditos" }
+      ]
+    }
+  },
+  {
+    "id": "deepseek",
+    "name": "DeepSeek",
+    "accent": "#7AA2F7",
+    "description": "Saldo da conta na plataforma da DeepSeek.",
+    "keyLabel": "Chave da API (sk-…)",
+    "keyHint": "Crie em platform.deepseek.com > API keys.",
+    "helpUrl": "https://platform.deepseek.com/api_keys",
+    "capLabel": "Saldo cheio (opcional)",
+    "recipe": {
+      "url": "https://api.deepseek.com/user/balance",
+      "headers": "Authorization: Bearer ${secret:apiKey}",
+      "windows": [
+        { "label": "Saldo", "kind": "Balance", "amountPath": "balance_infos[0].total_balance", "unitPath": "balance_infos[0].currency" }
+      ]
+    }
+  },
+  {
+    "id": "kimi",
+    "name": "Kimi (Moonshot)",
+    "accent": "#9EE6C8",
+    "description": "Saldo disponível na plataforma internacional da Kimi.",
+    "keyLabel": "Chave da API",
+    "keyHint": "Crie em platform.kimi.ai. Chaves do site chinês (kimi.com) não funcionam neste endereço.",
+    "helpUrl": "https://platform.kimi.ai/console/api-keys",
+    "capLabel": "Saldo cheio (opcional)",
+    "recipe": {
+      "url": "https://api.moonshot.ai/v1/users/me/balance",
+      "headers": "Authorization: Bearer ${secret:apiKey}",
+      "windows": [
+        { "label": "Saldo", "kind": "Balance", "amountPath": "data.available_balance", "unit": "USD" }
+      ]
+    }
+  },
+  {
+    "id": "anthropic-cost",
+    "name": "Anthropic API (gasto do mês)",
+    "accent": "#E8906E",
+    "description": "Quanto a organização gastou na API da Anthropic neste mês. Endpoint em beta.",
+    "keyLabel": "Chave de administrador ou com escopo read:analytics",
+    "keyHint": "Crie em platform.claude.com > Settings > Admin keys. Não é a chave comum da API.",
+    "helpUrl": "https://platform.claude.com/settings/admin-keys",
+    "capLabel": "Orçamento do mês em US$ (opcional)",
+    "recipe": {
+      "url": "https://api.anthropic.com/v1/organizations/analytics/cost?starting_at=${monthStartIso}",
+      "headers": "Authorization: Bearer ${secret:apiKey}\nanthropic-version: 2026-10-21\nanthropic-beta: analytics-usage-cost-2026-08-24",
+      "windows": [
+        { "label": "Gasto do mês", "kind": "Spend", "amountPath": "data[*].cost.amount", "scale": 0.01, "unit": "USD", "period": "month" }
+      ]
+    }
+  },
+  {
+    "id": "openai-cost",
+    "name": "OpenAI API (gasto do mês)",
+    "accent": "#7DD3C0",
+    "description": "Quanto a organização gastou na API da OpenAI neste mês.",
+    "keyLabel": "Chave de administrador",
+    "keyHint": "Crie em platform.openai.com > Settings > Organization > Admin keys.",
+    "helpUrl": "https://platform.openai.com/settings/organization/admin-keys",
+    "capLabel": "Orçamento do mês em US$ (opcional)",
+    "warning": "Não consegui conferir na documentação os parâmetros deste endereço. Se der erro, me avise.",
+    "recipe": {
+      "url": "https://api.openai.com/v1/organization/costs?start_time=${monthStartUnix}&bucket_width=1d&limit=31",
+      "headers": "Authorization: Bearer ${secret:apiKey}",
+      "windows": [
+        { "label": "Gasto do mês", "kind": "Spend", "amountPath": "data[*].results[*].amount.value", "unitPath": "data[0].results[0].amount.currency", "unit": "USD", "period": "month" }
+      ]
+    }
+  }
+]
